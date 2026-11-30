@@ -14,7 +14,7 @@ Manual `config/app.php` registration is only needed if auto-discovery is disable
 ## Supported hosts
 
 Supported Laravel majors are **12** and **13** (packed-package host coverage
-pins `laravel/framework` 12.72.0 and 13.42.0). Laravel 10 and 11 are no longer
+pins `laravel/framework` 12.74.0 and 13.44.1). Laravel 10 and 11 are no longer
 supported (Packagist blocks every `laravel/framework` 10.x/11.x release via
 advisory `PKSA-b41t-wbzk-9q51`). Laravel 12 supports PHP 8.2–8.5; Laravel 13
 requires PHP 8.3 or later. The PHP package floor remains 7.4. Provide PSR-18

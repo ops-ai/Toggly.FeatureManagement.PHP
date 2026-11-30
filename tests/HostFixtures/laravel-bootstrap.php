@@ -36,20 +36,13 @@ require $autoload;
 $app = require $bootstrap;
 $app->make(Kernel::class)->bootstrap();
 
-$definitionsPayload = json_encode([
-    [
-        'featureKey' => 'enabled-flag',
-        'filters' => [
-            ['name' => 'AlwaysOn'],
-        ],
-    ],
-    [
-        'featureKey' => 'disabled-flag',
-        'filters' => [
-            ['name' => 'AlwaysOff'],
-        ],
-    ],
-], JSON_THROW_ON_ERROR);
+$definitionsPath = __DIR__ . '/laravel-definitions.json';
+$definitionsPayload = file_get_contents($definitionsPath);
+if ($definitionsPayload === false) {
+    throw new RuntimeException('Missing laravel-definitions.json host fixture.');
+}
+// Validate JSON once so host CI fails loudly on a corrupt payload.
+json_decode($definitionsPayload, true, 512, JSON_THROW_ON_ERROR);
 
 // Mock the Toggly definitions API with a realistic payload. Queue enough
 // identical 200s for any incidental follow-up GETs during the fixture.
@@ -100,14 +93,64 @@ if (!$manager instanceof FeatureManager) {
 $provider = $app->make(FeatureProvider::class);
 $provider->refreshFeatures(true);
 
-if (!Toggly::isEnabled('enabled-flag')) {
-    throw new RuntimeException('Facade evaluation failed: enabled-flag should be on.');
+$facadeCases = [
+    'enabled-flag' => true,
+    'disabled-flag' => false,
+    'empty-filters' => false,
+    'missing-flag' => false,
+    'checkout-layout' => true,
+    'beta-banner' => false,
+    'parity-percentage-zero' => false,
+    'parity-unknown-filter' => false,
+];
+
+foreach ($facadeCases as $featureKey => $expected) {
+    $actual = Toggly::isEnabled($featureKey);
+    if ($actual !== $expected) {
+        throw new RuntimeException(sprintf(
+            'Facade evaluation failed for %s: expected %s, got %s.',
+            $featureKey,
+            $expected ? 'true' : 'false',
+            $actual ? 'true' : 'false'
+        ));
+    }
 }
-if (Toggly::isEnabled('disabled-flag')) {
-    throw new RuntimeException('Facade evaluation failed: disabled-flag should be off.');
+
+$targetingOn = Toggly::isEnabled('targeting-beta', ['identity' => 'laravel-ci-user']);
+$targetingOff = Toggly::isEnabled('targeting-beta', ['identity' => 'other-user']);
+if ($targetingOn !== true) {
+    throw new RuntimeException('Targeting filter should enable for laravel-ci-user.');
 }
-if (Toggly::isEnabled('missing-flag')) {
-    throw new RuntimeException('Facade evaluation failed: missing-flag should be off.');
+if ($targetingOff !== false) {
+    throw new RuntimeException('Targeting filter should deny other-user when DefaultRolloutPercentage is 0.');
+}
+
+$groupsOn = Toggly::isEnabled('parity-targeting-groups', ['identity' => 'u', 'groups' => ['beta']]);
+$groupsOff = Toggly::isEnabled('parity-targeting-groups', ['identity' => 'u', 'groups' => ['other']]);
+if ($groupsOn !== true) {
+    throw new RuntimeException('parity-targeting-groups should enable for group beta.');
+}
+if ($groupsOff !== false) {
+    throw new RuntimeException('parity-targeting-groups should deny without group beta.');
+}
+
+$claimsOn = Toggly::isEnabled('parity-user-claims-match', ['identity' => 'u', 'claims' => ['role' => 'admin']]);
+$claimsOff = Toggly::isEnabled('parity-user-claims-match', ['identity' => 'u', 'claims' => ['role' => 'user']]);
+if ($claimsOn !== true) {
+    throw new RuntimeException('parity-user-claims-match should enable for role=admin.');
+}
+if ($claimsOff !== false) {
+    throw new RuntimeException('parity-user-claims-match should deny for role=user.');
+}
+
+$browserOn = Toggly::isEnabled('parity-browser-family-match', [
+    'identity' => 'u',
+    'request' => [
+        'userAgent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    ],
+]);
+if ($browserOn !== true) {
+    throw new RuntimeException('parity-browser-family-match should enable for Chrome UA.');
 }
 
 $middleware = $app->make(FeatureGateMiddleware::class);
@@ -147,6 +190,12 @@ DISABLED_LEAK
 @unlessfeature('disabled-flag')
 UNLESS_OK
 @endunlessfeature
+<x-feature name="enabled-flag">
+COMPONENT_ON
+</x-feature>
+<x-feature name="disabled-flag">
+COMPONENT_LEAK
+</x-feature>
 BLADE);
 
 $bladeOutput = view('toggly-host-fixture')->render();
@@ -159,5 +208,11 @@ if (str_contains($bladeOutput, 'DISABLED_LEAK')) {
 if (!str_contains($bladeOutput, 'UNLESS_OK')) {
     throw new RuntimeException('Blade @unlessfeature failed for a disabled flag.');
 }
+if (!str_contains($bladeOutput, 'COMPONENT_ON')) {
+    throw new RuntimeException('Blade <x-feature> failed to render content for an enabled flag.');
+}
+if (str_contains($bladeOutput, 'COMPONENT_LEAK')) {
+    throw new RuntimeException('Blade <x-feature> leaked content for a disabled flag.');
+}
 
-fwrite(STDOUT, "Toggly Laravel package discovery, FeatureManager init, and flag evaluation (facade/middleware/Blade) passed.\n");
+fwrite(STDOUT, "Toggly Laravel package discovery, FeatureManager init, and flag evaluation (facade/middleware/Blade + parity fixtures) passed.\n");

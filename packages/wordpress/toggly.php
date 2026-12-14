@@ -5,7 +5,7 @@
  * Description: Feature flags around anything. A/B test entire features or sections of your website or store.
  * Version: 1.0.3
  * Requires at least: 5.0
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * Requires PHP: 7.4
  * Author: opsAI LLC
  * Author URI: https://ops.ai/

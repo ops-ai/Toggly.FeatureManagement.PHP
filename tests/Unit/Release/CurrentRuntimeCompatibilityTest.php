@@ -110,6 +110,7 @@ class CurrentRuntimeCompatibilityTest extends TestCase
         $this->assertStringContainsString("wordpress-version: '5.0'", $wordpressJob);
         $this->assertStringContainsString("php-version: '7.4'", $wordpressJob);
         $this->assertStringContainsString("wordpress-version: '7.1.5'", $wordpressJob);
+        $this->assertStringContainsString("wordpress-version: '7.2'", $wordpressJob);
         $this->assertStringContainsString("php-version: '8.5'", $wordpressJob);
         $this->assertStringContainsString('wordpress-mock-definitions-server.php', $wordpressJob);
         $this->assertStringContainsString('wordpress-flag-evaluation.php', $wordpressJob);
@@ -130,7 +131,7 @@ class CurrentRuntimeCompatibilityTest extends TestCase
         $pluginHeader = (string) file_get_contents($this->repoRoot() . '/packages/wordpress/toggly.php');
 
         $this->assertStringContainsString('* Requires at least: 5.0', $pluginHeader);
-        $this->assertStringContainsString('* Tested up to: 7.1', $pluginHeader);
+        $this->assertStringContainsString('* Tested up to: 7.2', $pluginHeader);
         $this->assertStringContainsString('* Requires PHP: 7.4', $pluginHeader);
     }
 

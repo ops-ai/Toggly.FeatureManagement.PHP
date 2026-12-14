@@ -12,10 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Laravel host majors are 12 and 13 only. Packagist advisory
   `PKSA-b41t-wbzk-9q51` blocks every `laravel/framework` 10.x and 11.x release,
   so CI no longer installs those hosts and does not ignore the advisory.
-- Bumped packed Laravel host pins to `laravel/framework` 12.74.0 and 13.44.1
-  (latest stable on Packagist / endoflife.date). CI materializes the matching
-  `laravel/laravel` skeleton major, then locks the framework version before
-  install. Laravel 10 and 11 remain unsupported.
+- Bumped packed Laravel host pins to `laravel/framework` 12.77.0 and 13.46.0
+  (lowest Packagist releases unaffected by advisories filed 2026-12-02 and
+  2026-12-09, including `PKSA-d6ry-5qks-bts3`, `PKSA-h3t8-9js4-fnmt`, and
+  `PKSA-t3j2-z489-s8s7`). CI materializes the matching `laravel/laravel`
+  skeleton major, then locks the framework version before install. Laravel 10
+  and 11 remain unsupported.
 - Packed Laravel host bootstrap exercises real flag evaluation through the
   `Toggly` facade, `FeatureGateMiddleware`, Blade `@feature` / `@unlessfeature`
   directives, and `<x-feature>` against a mocked Toggly definitions API,

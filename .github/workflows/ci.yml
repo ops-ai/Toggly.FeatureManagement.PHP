@@ -277,8 +277,11 @@ jobs:
           # Floor: oldest WordPress proven with the core PHP floor (^7.4).
           - wordpress-version: '5.0'
             php-version: '7.4'
-          # Latest stable WordPress 7.1.x verified 2026-11-23 (7.1.5; endoflife.date + wordpress.org).
+          # WordPress 7.1.x verified 2026-11-23 (7.1.5; endoflife.date + wordpress.org).
           - wordpress-version: '7.1.5'
+            php-version: '8.5'
+          # Latest stable WordPress 7.2 verified 2026-12-14 (wordpress.org stable-check).
+          - wordpress-version: '7.2'
             php-version: '8.5'
     services:
       mysql:
@@ -689,7 +692,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Current framework hosts" >> $GITHUB_STEP_SUMMARY
           echo "- Laravel framework 12.72.0 and 13.42.0 from packed artifacts" >> $GITHUB_STEP_SUMMARY
-          echo "- WordPress 5.0 (PHP 7.4) and 7.1.4 (PHP 8.5) plugin host checks from packed artifacts, including mocked definitions flag evaluation" >> $GITHUB_STEP_SUMMARY
+          echo "- WordPress 5.0 (PHP 7.4), 7.1.5 (PHP 8.5), and 7.2 (PHP 8.5) plugin host checks from packed artifacts, including mocked definitions flag evaluation" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Packages Tested" >> $GITHUB_STEP_SUMMARY
           echo "- toggly/feature-management-php (core at repo root)" >> $GITHUB_STEP_SUMMARY

@@ -216,9 +216,9 @@ jobs:
           # Matrix pins laravel/framework (Packagist). laravel/laravel skeleton
           # versions are independent (latest 12.12.2 / 13.11.0); the install step
           # materializes the matching skeleton major and then pins the framework.
-          - laravel-version: '12.72.0'
+          - laravel-version: '12.77.0'
             php-version: '8.5'
-          - laravel-version: '13.42.0'
+          - laravel-version: '13.48.0'
             php-version: '8.5'
 
     steps:
@@ -691,7 +691,7 @@ jobs:
           echo "- PHP 8.5 (latest)" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Current framework hosts" >> $GITHUB_STEP_SUMMARY
-          echo "- Laravel framework 12.72.0 and 13.42.0 from packed artifacts" >> $GITHUB_STEP_SUMMARY
+          echo "- Laravel framework 12.77.0 and 13.48.0 from packed artifacts" >> $GITHUB_STEP_SUMMARY
           echo "- WordPress 5.0 (PHP 7.4), 7.1.5 (PHP 8.5), and 7.2 (PHP 8.5) plugin host checks from packed artifacts, including mocked definitions flag evaluation" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Packages Tested" >> $GITHUB_STEP_SUMMARY

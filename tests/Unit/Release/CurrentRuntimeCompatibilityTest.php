@@ -48,8 +48,8 @@ class CurrentRuntimeCompatibilityTest extends TestCase
 
         $this->assertStringContainsString("php-version: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']", $workflow);
         $this->assertStringContainsString("'8.5'", $workflow);
-        $this->assertStringContainsString("laravel-version: '12.72.0'", $workflow);
-        $this->assertStringContainsString("laravel-version: '13.42.0'", $workflow);
+        $this->assertStringContainsString("laravel-version: '12.77.0'", $workflow);
+        $this->assertStringContainsString("laravel-version: '13.48.0'", $workflow);
         $this->assertStringContainsString('"laravel/framework:${framework_version}"', $workflow);
         $this->assertStringNotContainsString("laravel-version: '10.3.3'", $workflow);
         $this->assertStringNotContainsString("laravel-version: '11.6.1'", $workflow);
@@ -110,6 +110,7 @@ class CurrentRuntimeCompatibilityTest extends TestCase
         $this->assertStringContainsString("wordpress-version: '5.0'", $wordpressJob);
         $this->assertStringContainsString("php-version: '7.4'", $wordpressJob);
         $this->assertStringContainsString("wordpress-version: '7.1.5'", $wordpressJob);
+        $this->assertStringContainsString("wordpress-version: '7.2'", $wordpressJob);
         $this->assertStringContainsString("php-version: '8.5'", $wordpressJob);
         $this->assertStringContainsString('wordpress-mock-definitions-server.php', $wordpressJob);
         $this->assertStringContainsString('wordpress-flag-evaluation.php', $wordpressJob);
@@ -130,13 +131,13 @@ class CurrentRuntimeCompatibilityTest extends TestCase
         $pluginHeader = (string) file_get_contents($this->repoRoot() . '/packages/wordpress/toggly.php');
 
         $this->assertStringContainsString('* Requires at least: 5.0', $pluginHeader);
-        $this->assertStringContainsString('* Tested up to: 7.1', $pluginHeader);
+        $this->assertStringContainsString('* Tested up to: 7.2', $pluginHeader);
         $this->assertStringContainsString('* Requires PHP: 7.4', $pluginHeader);
     }
 
     public function testConfigureLaravelPolicyIsANoOpForSupportedHosts(): void
     {
-        foreach (['12.72.0', '13.42.0'] as $laravelVersion) {
+        foreach (['12.77.0', '13.48.0'] as $laravelVersion) {
             $hostDirectory = sys_get_temp_dir() . '/toggly-laravel-policy-' . bin2hex(random_bytes(8));
             mkdir($hostDirectory);
             $manifestPath = $hostDirectory . '/composer.json';

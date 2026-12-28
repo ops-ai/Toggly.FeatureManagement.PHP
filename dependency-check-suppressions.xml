@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+  <!--
+    toggly/wordpress is the Toggly WordPress integration package (Packagist),
+    not WordPress CMS. Dependency-Check maps productEvidence "wordpress" from
+    composer.lock to cpe:/a:wordpress:wordpress and attaches historical CMS
+    CVEs (2005–2010). Suppress that CPE match for this package URL only.
+  -->
+  <suppress>
+    <notes><![CDATA[
+      False positive: pkg:composer/toggly/wordpress is Toggly's WordPress plugin
+      integration, not WordPress core. CPE matches against WordPress CMS CVEs
+      are incorrect and must not fail --failOnCVSS 7.
+    ]]></notes>
+    <packageUrl regex="true">^pkg:composer/toggly/wordpress@.*$</packageUrl>
+    <cpe>cpe:/a:wordpress:wordpress</cpe>
+  </suppress>
+</suppressions>

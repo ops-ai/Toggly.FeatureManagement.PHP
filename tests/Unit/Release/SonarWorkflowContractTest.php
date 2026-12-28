@@ -65,6 +65,8 @@ class SonarWorkflowContractTest extends TestCase
         $this->assertStringContainsString('SONAR_RESULT: ${{ needs.sonar.result }}', $summary);
         $this->assertStringContainsString('Sonar analysis did not complete successfully', $summary);
         $this->assertStringContainsString('Sonar scans were skipped for a forked pull request', $summary);
+        $this->assertStringContainsString('DEPENDENCY_CHECK_RESULT: ${{ needs.dependency-check.result }}', $summary);
+        $this->assertStringContainsString('Dependency checks did not complete successfully', $summary);
         $this->assertStringContainsString('Skipped analysis. main has no commits since the last run.', $summary);
         $this->assertStringContainsString('Could not determine whether main has commits since the last run', $summary);
         $this->assertStringNotContainsString('✅ Analysis workflow completed', $summary);

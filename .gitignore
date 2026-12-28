@@ -7,3 +7,5 @@ test-results.xml
 .idea/
 .vscode/
 .DS_Store
+/reports/
+/owasp-dependency-check-data/

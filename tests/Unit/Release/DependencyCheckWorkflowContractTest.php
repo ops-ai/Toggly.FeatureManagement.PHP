@@ -15,9 +15,22 @@ class DependencyCheckWorkflowContractTest extends TestCase
 
         $this->assertStringContainsString('--failOnCVSS 7', $job);
         $this->assertStringContainsString('composer audit', $job);
+        $this->assertStringContainsString('--suppression /src/dependency-check-suppressions.xml', $job);
+        $this->assertStringContainsString('Require NVD API key for trusted OWASP analysis', $job);
         $this->assertStringNotContainsString('continue-on-error: true', $this->owaspScanStep($job));
         $this->assertStringContainsString('owasp/dependency-check:latest', $job);
         $this->assertStringNotContainsString('dependency-check/Dependency-Check_Action@', $job);
+    }
+
+    public function testWordpressPackageCpeFalsePositivesAreSuppressed(): void
+    {
+        $path = dirname(__DIR__, 3) . '/dependency-check-suppressions.xml';
+        $this->assertFileExists($path);
+        $xml = file_get_contents($path);
+        $this->assertNotFalse($xml);
+        $this->assertStringContainsString('pkg:composer/toggly/wordpress@', $xml);
+        $this->assertStringContainsString('cpe:/a:wordpress:wordpress', $xml);
+        $this->assertStringContainsString('False positive', $xml);
     }
 
     public function testForkedPullRequestsSkipCredentialedOwaspWithoutUsingPullRequestTarget(): void

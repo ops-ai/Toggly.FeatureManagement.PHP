@@ -639,6 +639,16 @@ jobs:
             echo "scan=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Require NVD API key for trusted OWASP analysis
+        if: steps.owasp-eligibility.outputs.scan == 'true'
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          if [ -z "$NVD_API_KEY" ]; then
+            echo "::error::NVD_API_KEY is required for OWASP Dependency-Check on trusted runs. Without it the NVD API returns HTTP 429 and the scan exits before it can gate on CVSS." >&2
+            exit 1
+          fi
+
       - name: Cache OWASP Dependency Check database
         if: steps.owasp-eligibility.outputs.scan == 'true'
         uses: actions/cache@v6
@@ -657,30 +667,6 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p reports owasp-dependency-check-data
-          args=(
-            --project 'toggly-sdks-php'
-            --scan /src
-            --format ALL
-            --out /report
-            --failOnCVSS 7
-            --enableExperimental
-            --disableAssembly
-            --disableRubygems
-            --disableBundleAudit
-            --disableNodeJS
-            --disableNodeAudit
-            --disablePyPkg
-            --disablePyDist
-            --exclude '/src/vendor/**'
-            --exclude '/src/.git/**'
-            --exclude '/src/owasp-dependency-check-data/**'
-            --exclude '/src/reports/**'
-          )
-          if [ -n "${NVD_API_KEY}" ]; then
-            args+=(--nvdApiKey "${NVD_API_KEY}")
-          else
-            echo "::warning::NVD_API_KEY is unset; Dependency-Check will refresh NVD data without an API key (slower / rate-limited)."
-          fi
           # Run the official image directly so the NVD data volume is writable and
           # updates are allowed. dependency-check/Dependency-Check_Action always
           # passes --noupdate and does not mount the host cache path.
@@ -691,7 +677,25 @@ jobs:
             -v "${PWD}/owasp-dependency-check-data:/usr/share/dependency-check/data" \
             -v "${PWD}/reports:/report" \
             owasp/dependency-check:latest \
-            "${args[@]}"
+            --project 'toggly-sdks-php' \
+            --scan /src \
+            --format ALL \
+            --out /report \
+            --failOnCVSS 7 \
+            --nvdApiKey "${NVD_API_KEY}" \
+            --suppression /src/dependency-check-suppressions.xml \
+            --enableExperimental \
+            --disableAssembly \
+            --disableRubygems \
+            --disableBundleAudit \
+            --disableNodeJS \
+            --disableNodeAudit \
+            --disablePyPkg \
+            --disablePyDist \
+            --exclude '/src/vendor/**' \
+            --exclude '/src/.git/**' \
+            --exclude '/src/owasp-dependency-check-data/**' \
+            --exclude '/src/reports/**'
 
       - name: Upload Dependency Check report
         uses: actions/upload-artifact@v7

@@ -87,10 +87,6 @@ class WordPressCacheAdapter implements CacheInterface
      */
     private function normalizeTtl($ttl): int
     {
-        if ($ttl === null) {
-            return $this->defaultTtl;
-        }
-
         if (is_int($ttl)) {
             return $ttl;
         }
@@ -100,6 +96,7 @@ class WordPressCacheAdapter implements CacheInterface
             return $now->add($ttl)->getTimestamp() - $now->getTimestamp();
         }
 
+        // null or unexpected TTL type → configured default
         return $this->defaultTtl;
     }
 }

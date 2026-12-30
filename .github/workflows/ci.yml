@@ -454,7 +454,15 @@ jobs:
           composer require --no-interaction --no-progress \
             "psr/simple-cache:${{ matrix.simple-cache }}"
           mv composer.json.ci-bak composer.json
-          resolved="$(composer show psr/simple-cache | awk '/^versions/ {print $2; exit}')"
+          # Prefer JSON: plain `composer show` prints "versions : * 2.0.0", so awk $2 is ":".
+          resolved="$(composer show psr/simple-cache --format=json | php -r '
+            $data = json_decode(stream_get_contents(STDIN), true);
+            if (!is_array($data) || empty($data["versions"][0])) {
+              fwrite(STDERR, "Unable to resolve installed psr/simple-cache version\n");
+              exit(1);
+            }
+            echo $data["versions"][0];
+          ')"
           echo "Resolved psr/simple-cache: ${resolved}"
           case "${{ matrix.simple-cache }}" in
             1.0.1) echo "${resolved}" | grep -Eq '^v?1\.' ;;

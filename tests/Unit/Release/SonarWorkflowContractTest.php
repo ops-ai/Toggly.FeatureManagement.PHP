@@ -19,7 +19,15 @@ class SonarWorkflowContractTest extends TestCase
         $this->assertStringNotContainsString('if: always()', $sonar);
         $this->assertStringContainsString('Require coverage and test reports', $sonar);
         $this->assertStringContainsString('test -s coverage/coverage.xml', $sonar);
+        $this->assertStringContainsString('test -s coverage/coverage-wordpress-cache-adapter-1.xml', $sonar);
         $this->assertStringContainsString('test -s coverage/test-results.xml', $sonar);
+        $this->assertSame(
+            2,
+            substr_count(
+                $sonar,
+                '-Dsonar.php.coverage.reportPaths=coverage/coverage.xml,coverage/coverage-wordpress-cache-adapter-1.xml'
+            )
+        );
         $this->assertStringContainsString('Require Sonar credentials for trusted analysis', $sonar);
 
         foreach (['SONAR_TOKEN', 'SONAR_SERVER_TOKEN', 'SONAR_HOST_URL'] as $credential) {

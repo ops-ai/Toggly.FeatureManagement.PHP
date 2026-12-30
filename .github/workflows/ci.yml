@@ -157,6 +157,30 @@ jobs:
             vendor/bin/phpunit "${phpunit_args[@]}"
           fi
 
+      # WordPressCacheAdapter cannot load under simple-cache 3.x (signature mismatch).
+      # Pin 1.x and collect a second clover report so Sonar sees adapter new-code coverage.
+      - name: Cover WordPressCacheAdapter under simple-cache 1.x
+        if: matrix.php-version == '8.3'
+        env:
+          XDEBUG_MODE: coverage
+        run: |
+          set -euo pipefail
+          composer require --no-interaction --no-progress "psr/simple-cache:1.0.1"
+          resolved="$(composer show psr/simple-cache --format=json | php -r '
+            $data = json_decode(stream_get_contents(STDIN), true);
+            if (!is_array($data) || empty($data["versions"][0])) {
+              fwrite(STDERR, "Unable to resolve installed psr/simple-cache version\n");
+              exit(1);
+            }
+            echo $data["versions"][0];
+          ')"
+          echo "Resolved psr/simple-cache for adapter coverage: ${resolved}"
+          echo "${resolved}" | grep -Eq '^v?1\.'
+          vendor/bin/phpunit --configuration phpunit-wordpress-cache-adapter-simple-cache-1.xml \
+            --coverage-clover=coverage-wordpress-cache-adapter-1.xml \
+            --log-junit=test-results-wordpress-cache-adapter-1.xml
+          test -s coverage-wordpress-cache-adapter-1.xml
+
       - name: Upload coverage (PHP 8.3 only)
         if: matrix.php-version == '8.3'
         uses: actions/upload-artifact@v7
@@ -164,6 +188,7 @@ jobs:
           name: php-coverage
           path: |
             coverage.xml
+            coverage-wordpress-cache-adapter-1.xml
             test-results.xml
           retention-days: 7
 
@@ -505,6 +530,7 @@ jobs:
       - name: Require coverage and test reports
         run: |
           test -s coverage/coverage.xml
+          test -s coverage/coverage-wordpress-cache-adapter-1.xml
           test -s coverage/test-results.xml
 
       - name: Normalize paths in test results
@@ -577,7 +603,7 @@ jobs:
             -Dsonar.tests=tests
             -Dsonar.exclusions=**/vendor/**,**/Telemetry/Pb/**,**/GPBMetadata/**
             -Dsonar.coverage.exclusions=**/Telemetry/Pb/**,**/GPBMetadata/**,packages/wordpress/toggly.php
-            -Dsonar.php.coverage.reportPaths=coverage/coverage.xml
+            -Dsonar.php.coverage.reportPaths=coverage/coverage.xml,coverage/coverage-wordpress-cache-adapter-1.xml
             -Dsonar.php.tests.reportPath=coverage/test-results.xml
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
@@ -598,7 +624,7 @@ jobs:
             -Dsonar.tests=tests
             -Dsonar.exclusions=**/vendor/**,**/Telemetry/Pb/**,**/GPBMetadata/**
             -Dsonar.coverage.exclusions=**/Telemetry/Pb/**,**/GPBMetadata/**,packages/wordpress/toggly.php
-            -Dsonar.php.coverage.reportPaths=coverage/coverage.xml
+            -Dsonar.php.coverage.reportPaths=coverage/coverage.xml,coverage/coverage-wordpress-cache-adapter-1.xml
             -Dsonar.php.tests.reportPath=coverage/test-results.xml
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300

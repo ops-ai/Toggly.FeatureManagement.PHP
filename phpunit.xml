@@ -11,6 +11,8 @@
              tests and break Sonar PHPUnit report import (duplicate measures). -->
         <testsuite name="default">
             <directory>tests</directory>
+            <!-- simple-cache 1.x-only WordPressCacheAdapter suite; see CI coverage step -->
+            <exclude>tests/Coverage</exclude>
         </testsuite>
     </testsuites>
     <source>

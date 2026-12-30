@@ -9,8 +9,10 @@ use Psr\SimpleCache\CacheInterface;
 /**
  * WordPress cache adapter for PSR-16 v3 hosts.
  *
- * This file is loaded only when the installed CacheInterface declares v3
- * signatures, keeping the retained PHP 7.4 and PSR-16 v1/v2 path parseable.
+ * Loaded when the installed CacheInterface::get() declares a return type
+ * (psr/simple-cache 3.x). Typed signatures also satisfy simple-cache 2.x;
+ * they cannot implement 1.x because PHP forbids adding parameter types to an
+ * untyped interface method.
  */
 class WordPressCacheAdapterV3 implements CacheInterface
 {

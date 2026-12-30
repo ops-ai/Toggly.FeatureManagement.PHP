@@ -104,6 +104,9 @@ class TogglyPlugin
         $snapshotProvider = null;
         $snapshotType = get_option('toggly_snapshot_provider', 'transient');
         if ($snapshotType === 'transient') {
+            // psr/simple-cache 3.x adds return types; an untyped implementation fatals.
+            // A single typed class cannot also implement 1.x (PHP rejects adding
+            // parameter types to an untyped interface method). Select by signature.
             $cacheAdapter = (new \ReflectionMethod(\Psr\SimpleCache\CacheInterface::class, 'get'))->hasReturnType()
                 ? new \Toggly\WordPress\Storage\WordPressCacheAdapterV3()
                 : new \Toggly\WordPress\Storage\WordPressCacheAdapter();

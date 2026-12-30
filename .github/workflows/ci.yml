@@ -409,6 +409,71 @@ jobs:
           '
           wp eval-file "$GITHUB_WORKSPACE/tests/HostFixtures/wordpress-flag-evaluation.php" --path="$wordpress"
 
+  wordpress-simple-cache:
+    name: WP simple-cache ${{ matrix.simple-cache }} on PHP ${{ matrix.php-version }}
+    needs: [commits-since-last-run]
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.commits-since-last-run.outputs.should_run == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+        simple-cache: ['1.0.1', '2.0.0', '3.0.0']
+        exclude:
+          # psr/simple-cache 2.x/3.x require PHP >= 8.0
+          - php-version: '7.4'
+            simple-cache: '2.0.0'
+          - php-version: '7.4'
+            simple-cache: '3.0.0'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          tools: composer:v2
+          extensions: mbstring, xml, ctype, json, openssl, curl
+
+      - name: Install dependencies and pin psr/simple-cache
+        run: |
+          set -euo pipefail
+          cp composer.json composer.json.ci-bak
+          if php -r 'exit(PHP_VERSION_ID < 80200 ? 0 : 1);'; then
+            composer remove --dev --no-update \
+              illuminate/cache illuminate/contracts illuminate/http illuminate/routing
+          fi
+          if php -r 'exit(PHP_VERSION_ID < 80100 ? 0 : 1);'; then
+            composer remove --dev --no-update mongodb/mongodb google/protobuf
+          fi
+          composer update --prefer-dist --no-progress --no-interaction --prefer-stable
+          # Pin in require (not --dev) so the published constraint stays a real install.
+          composer require --no-interaction --no-progress \
+            "psr/simple-cache:${{ matrix.simple-cache }}"
+          mv composer.json.ci-bak composer.json
+          resolved="$(composer show psr/simple-cache | awk '/^versions/ {print $2; exit}')"
+          echo "Resolved psr/simple-cache: ${resolved}"
+          case "${{ matrix.simple-cache }}" in
+            1.0.1) echo "${resolved}" | grep -Eq '^v?1\.' ;;
+            2.0.0) echo "${resolved}" | grep -Eq '^v?2\.' ;;
+            3.0.0) echo "${resolved}" | grep -Eq '^v?3\.' ;;
+            *) echo "Unexpected simple-cache pin" >&2; exit 1 ;;
+          esac
+
+      - name: Prove plugin flag evaluation under pinned simple-cache
+        run: |
+          set -euo pipefail
+          if php -r 'exit(PHP_VERSION_ID < 80000 ? 0 : 1);'; then
+            php tests/HostFixtures/wordpress-simple-cache-php74.php
+          else
+            # Path-scoped so PHP 8.0 jobs do not discover Laravel/illuminate suites.
+            vendor/bin/phpunit \
+              tests/Unit/WordPress/Contract/WordPressSimpleCacheCompatibilityTest.php
+          fi
+
   sonar:
     name: SonarQube Analysis
     runs-on: ubuntu-latest
@@ -644,7 +709,7 @@ jobs:
   summary:
     name: Analysis Summary
     runs-on: ubuntu-latest
-    needs: [commits-since-last-run, test, smoke-test, laravel-hosts, wordpress-hosts, sonar, dependency-check]
+    needs: [commits-since-last-run, test, smoke-test, laravel-hosts, wordpress-hosts, wordpress-simple-cache, sonar, dependency-check]
     if: always()
 
     steps:
@@ -690,6 +755,7 @@ jobs:
           echo "### Current framework hosts" >> $GITHUB_STEP_SUMMARY
           echo "- Laravel framework 12.72.0 and 13.42.0 from packed artifacts" >> $GITHUB_STEP_SUMMARY
           echo "- WordPress 5.0 (PHP 7.4) and 7.1.4 (PHP 8.5) plugin host checks from packed artifacts, including mocked definitions flag evaluation" >> $GITHUB_STEP_SUMMARY
+          echo "- WordPress plugin simple-cache 1.x/2.x/3.x matrix (PHP 7.4–8.5) with stubbed definitions flag evaluation" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Packages Tested" >> $GITHUB_STEP_SUMMARY
           echo "- toggly/feature-management-php (core at repo root)" >> $GITHUB_STEP_SUMMARY

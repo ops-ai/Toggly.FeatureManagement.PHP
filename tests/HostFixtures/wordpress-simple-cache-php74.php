@@ -5,8 +5,12 @@
  *
  * Mirrors WordPressSimpleCacheCompatibilityTest without PHP 8.0+ stub syntax.
  * Usage: php tests/HostFixtures/wordpress-simple-cache-php74.php
+ *
+ * Bracketed namespaces only: unbracketed top-level code then a later
+ * `namespace Foo {` is a fatal on PHP 7.4 ("must be the very first statement").
  */
 
+namespace {
 if (PHP_VERSION_ID >= 80000) {
     fwrite(STDERR, "Use PHPUnit WordPressSimpleCacheCompatibilityTest on PHP 8.0+.\n");
     exit(1);
@@ -142,6 +146,7 @@ if (!function_exists('wp_get_current_user')) {
         return $GLOBALS['toggly_wordpress_current_user'] ?? null;
     }
 }
+} // namespace
 
 namespace Toggly\WordPress\Http {
     if (!function_exists(__NAMESPACE__ . '\\wp_get_current_user')) {

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/13.4/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         cacheDirectory=".phpunit.cache"
+         colors="true">
+    <!--
+      Run only under psr/simple-cache 1.x: WordPressCacheAdapter cannot load when
+      CacheInterface has return types (simple-cache 3.x). Used by the PHP 8.3
+      coverage job so Sonar sees adapter new-code coverage.
+    -->
+    <testsuites>
+        <testsuite name="wordpress-cache-adapter-simple-cache-1">
+            <directory>tests/Coverage</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory suffix=".php">packages/wordpress/src/Storage</directory>
+        </include>
+    </source>
+</phpunit>

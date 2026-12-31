@@ -2,10 +2,17 @@
 
 namespace Toggly\WordPress\Storage;
 
+use DateInterval;
+use DateTimeImmutable;
 use Psr\SimpleCache\CacheInterface;
 
 /**
- * WordPress cache adapter implementing PSR-16
+ * WordPress cache adapter implementing PSR-16.
+ *
+ * Untyped method signatures stay compatible with psr/simple-cache 1.x (and 2.x).
+ * When simple-cache 3.x is installed, TogglyPlugin selects WordPressCacheAdapterV3
+ * instead — PHP rejects adding parameter types to an untyped interface, so a single
+ * typed class cannot satisfy 1.x and 3.x together.
  */
 class WordPressCacheAdapter implements CacheInterface
 {
@@ -24,8 +31,7 @@ class WordPressCacheAdapter implements CacheInterface
 
     public function set($key, $value, $ttl = null): bool
     {
-        $ttl = $ttl ?? $this->defaultTtl;
-        return set_transient($key, $value, $ttl);
+        return set_transient($key, $value, $this->normalizeTtl($ttl));
     }
 
     public function delete($key): bool
@@ -74,5 +80,23 @@ class WordPressCacheAdapter implements CacheInterface
     public function has($key): bool
     {
         return get_transient($key) !== false;
+    }
+
+    /**
+     * @param null|int|DateInterval $ttl
+     */
+    private function normalizeTtl($ttl): int
+    {
+        if (is_int($ttl)) {
+            return $ttl;
+        }
+
+        if ($ttl instanceof DateInterval) {
+            $now = new DateTimeImmutable('@' . time());
+            return $now->add($ttl)->getTimestamp() - $now->getTimestamp();
+        }
+
+        // null or unexpected TTL type → configured default
+        return $this->defaultTtl;
     }
 }

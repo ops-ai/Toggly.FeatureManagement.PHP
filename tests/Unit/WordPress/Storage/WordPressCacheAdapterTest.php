@@ -36,8 +36,11 @@ namespace {
 }
 
 namespace Toggly\FeatureManagement\Tests\Unit\WordPress\Storage {
+    use DateInterval;
     use PHPUnit\Framework\Attributes\RunInSeparateProcess;
     use PHPUnit\Framework\TestCase;
+    use Psr\SimpleCache\CacheInterface;
+    use Toggly\WordPress\Storage\WordPressCacheAdapter;
     use Toggly\WordPress\Storage\WordPressCacheAdapterV3;
 
     final class WordPressCacheAdapterTest extends TestCase
@@ -52,10 +55,16 @@ namespace Toggly\FeatureManagement\Tests\Unit\WordPress\Storage {
             $GLOBALS['wpdb'] = new RecordingWordPressDatabase();
         }
 
-        #[RunInSeparateProcess]
-        public function testLegacyAdapterReadsWritesAndUsesConfiguredExpiry(): void
+        public function testSelectedAdapterImplementsInstalledCacheInterface(): void
         {
-            $adapter = $this->legacyAdapter(600);
+            $adapter = $this->adapterForInstalledSimpleCache();
+            $this->assertInstanceOf(CacheInterface::class, $adapter);
+        }
+
+        #[RunInSeparateProcess]
+        public function testAdapterReadsWritesAndUsesConfiguredExpiry(): void
+        {
+            $adapter = $this->adapterForInstalledSimpleCache(600);
 
             $this->assertSame('fallback', $adapter->get('missing', 'fallback'));
             $this->assertFalse($adapter->has('missing'));
@@ -68,9 +77,9 @@ namespace Toggly\FeatureManagement\Tests\Unit\WordPress\Storage {
         }
 
         #[RunInSeparateProcess]
-        public function testLegacyAdapterReportsBulkWriteAndDeletionFailuresWhileContinuing(): void
+        public function testAdapterReportsBulkWriteAndDeletionFailuresWhileContinuing(): void
         {
-            $adapter = $this->legacyAdapter();
+            $adapter = $this->adapterForInstalledSimpleCache();
             $GLOBALS['toggly_wordpress_cache_set_results']['blocked'] = false;
             $GLOBALS['toggly_wordpress_cache_delete_results']['blocked'] = false;
             $GLOBALS['toggly_wordpress_cache_values'] = ['blocked' => 'old-value'];
@@ -86,9 +95,9 @@ namespace Toggly\FeatureManagement\Tests\Unit\WordPress\Storage {
         }
 
         #[RunInSeparateProcess]
-        public function testLegacyAdapterReadsMultipleValuesAndClearsTransientRows(): void
+        public function testAdapterReadsMultipleValuesAndClearsTransientRows(): void
         {
-            $adapter = $this->legacyAdapter();
+            $adapter = $this->adapterForInstalledSimpleCache();
             $GLOBALS['toggly_wordpress_cache_values'] = ['present' => 'value'];
 
             $this->assertSame(['present' => 'value', 'missing' => 'fallback'], $adapter->getMultiple(['present', 'missing'], 'fallback'));
@@ -98,37 +107,33 @@ namespace Toggly\FeatureManagement\Tests\Unit\WordPress\Storage {
         }
 
         #[RunInSeparateProcess]
-        public function testV3AdapterHandlesTransientDeletionFailuresAndClear(): void
+        public function testSetConvertsDateIntervalToTransientExpirationSeconds(): void
         {
-            $adapter = new WordPressCacheAdapterV3();
-            $GLOBALS['toggly_wordpress_cache_values']['present'] = 'value';
-            $GLOBALS['toggly_wordpress_cache_set_results']['blocked'] = false;
-            $GLOBALS['toggly_wordpress_cache_delete_results']['blocked'] = false;
-            $GLOBALS['toggly_wordpress_cache_values']['blocked'] = 'old-value';
+            $adapter = $this->adapterForInstalledSimpleCache();
 
-            $this->assertSame('value', $adapter->get('present'));
-            $this->assertSame('fallback', $adapter->get('missing', 'fallback'));
-            $this->assertSame(
-                ['present' => 'value', 'missing' => 'fallback'],
-                $adapter->getMultiple(['present', 'missing'], 'fallback')
-            );
-            $this->assertTrue($adapter->has('present'));
-            $this->assertFalse($adapter->setMultiple(['blocked' => 'value', 'stored' => 'value'], 30));
-            $this->assertSame(['blocked', 'stored'], array_column($GLOBALS['toggly_wordpress_cache_adapter_calls'], 'key'));
-            $this->assertTrue($adapter->has('stored'));
-            $this->assertFalse($adapter->deleteMultiple(['blocked', 'stored']));
-            $this->assertSame(['blocked', 'stored'], $GLOBALS['toggly_wordpress_cache_delete_calls']);
-            $this->assertTrue($adapter->has('blocked'));
-            $this->assertFalse($adapter->has('stored'));
-            $this->assertTrue($adapter->clear());
-            $this->assertCount(1, $GLOBALS['wpdb']->queries);
+            $adapter->set('definition', 'value', new DateInterval('PT90S'));
+
+            $this->assertSame(90, $GLOBALS['toggly_wordpress_cache_adapter_calls'][0]['expiration']);
         }
 
-        private function legacyAdapter(int $defaultTtl = 3600): object
+        #[RunInSeparateProcess]
+        public function testSetMultipleConvertsDateIntervalForEveryTransient(): void
         {
-            require_once __DIR__ . '/../../../fixtures/LegacyPsrSimpleCacheInterface.php';
+            $adapter = $this->adapterForInstalledSimpleCache();
 
-            return new \Toggly\WordPress\Storage\WordPressCacheAdapter($defaultTtl);
+            $adapter->setMultiple(['first' => 'one', 'second' => 'two'], new DateInterval('PT2M'));
+
+            $this->assertSame([120, 120], array_column($GLOBALS['toggly_wordpress_cache_adapter_calls'], 'expiration'));
+        }
+
+        private function adapterForInstalledSimpleCache(int $defaultTtl = 3600): CacheInterface
+        {
+            // Mirror TogglyPlugin selection: v3 needs typed adapter; v1/v2 use untyped.
+            if ((new \ReflectionMethod(CacheInterface::class, 'get'))->hasReturnType()) {
+                return new WordPressCacheAdapterV3($defaultTtl);
+            }
+
+            return new WordPressCacheAdapter($defaultTtl);
         }
     }
 
